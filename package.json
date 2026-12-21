@@ -1,0 +1,22 @@
+{
+  "name": "repertoire-extension",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Search Repertoire with any image on the web: right-click an image, or snip part of the page.",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt -b firefox --mv3",
+    "build": "wxt build -b firefox --mv3",
+    "zip": "wxt zip -b firefox --mv3",
+    "build:chrome": "wxt build -b chrome",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "icons": "node scripts/make-icons.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}
