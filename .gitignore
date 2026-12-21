@@ -4,3 +4,4 @@ node_modules
 web-ext.config.ts
 web-ext-artifacts
 *.zip
+!releases/*.zip

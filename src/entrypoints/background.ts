@@ -15,6 +15,7 @@ import { catalogUrl } from '@/lib/site'
 import { handleTestRequest } from '@/lib/test-hooks'
 
 const MENU_ID = 'repertoire-search-image'
+const MENU_TITLE = 'Search on Repertoire'
 /** WXT puts unlisted scripts at the root of the extension. */
 const SNIP_SCRIPT = '/snip.js'
 const DEFAULT_TITLE = 'Snip something to search on Repertoire'
@@ -30,9 +31,9 @@ interface SnipRequest {
 }
 
 export default defineBackground(() => {
-  // Menus outlive the background page, so this only has to happen when the extension starts.
-  void setupMenu()
-  browser.runtime.onInstalled.addListener(() => void setupMenu())
+  // Menus outlive the background, so this only has to happen when the extension starts.
+  setupMenu()
+  browser.runtime.onInstalled.addListener(() => setupMenu())
   browser.runtime.onStartup.addListener(() => void sweepPending())
   browser.tabs.onRemoved.addListener((tabId) => {
     snipsInFlight.delete(tabId)
@@ -49,16 +50,34 @@ export default defineBackground(() => {
   // Also what Alt+Shift+S does: _execute_action presses the button.
   browser.action.onClicked.addListener((tab) => void startSnip(tab))
 
-  browser.runtime.onMessage.addListener((message, sender) => handleMessage(message, sender))
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    // Chrome's listener cannot return a promise, so the answer goes through sendResponse and
+    // `true` holds the channel open. Firefox accepts the same shape.
+    handleMessage(message, sender).then(
+      (result) => sendResponse(result),
+      () => sendResponse(undefined),
+    )
+    return true
+  })
 
   void sweepPending()
 })
 
-async function setupMenu(): Promise<void> {
+/**
+ * Create the right-click item, once. Menus live in the browser, not the background: Firefox keeps
+ * them while its background page unloads, and Chrome keeps them while its service worker sleeps, so
+ * a second create is normal. Chrome also drops them when the browser closes, which is why this runs
+ * on every start rather than only on install.
+ */
+function setupMenu(): void {
+  const create = () =>
+    browser.contextMenus.create({ id: MENU_ID, title: MENU_TITLE, contexts: ['image'] }, () => {
+      if (!browser.runtime.lastError) return
+      // Already there: the title is the only thing that could have changed since.
+      browser.contextMenus.update(MENU_ID, { title: MENU_TITLE }, () => void browser.runtime.lastError)
+    })
   try {
-    // Idempotent across background reloads without leaving a duplicate id behind.
-    await browser.contextMenus.removeAll()
-    browser.contextMenus.create({ id: MENU_ID, title: 'Search on Repertoire', contexts: ['image'] })
+    create()
   } catch {
     // A menu that cannot be created is not worth an error the user cannot act on.
   }
@@ -95,6 +114,8 @@ async function handleMessage(message: unknown, sender: { tab?: { id?: number } }
     const actions = {
       searchImage: (srcUrl: string | undefined, tab: { id?: number; windowId?: number } | undefined) =>
         searchImage(srcUrl, null, tab),
+      searchImageCrop: (srcUrl: string | undefined, tab: { id?: number; windowId?: number } | undefined) =>
+        searchImageByCrop(srcUrl, null, tab),
       startSnip,
     }
     const handled = await handleTestRequest(request, tab, actions)
@@ -111,8 +132,29 @@ async function searchImage(
   tab: { id?: number; windowId?: number } | undefined,
 ): Promise<void> {
   if (tab?.id == null) return
+  await clearBadge(tab.id)
   try {
     const photo = await photoFor(srcUrl, targetElementId, tab)
+    if (!photo) {
+      await flash(tab.id, 'No photo to search there')
+      return
+    }
+    await handOver(photo, tab)
+  } catch {
+    await flash(tab.id, 'That photo could not be read')
+  }
+}
+
+/** The screenshot half of the same path: measure the picture on the page, then crop the capture. */
+async function searchImageByCrop(
+  srcUrl: string | undefined,
+  targetElementId: number | null,
+  tab: { id?: number; windowId?: number } | undefined,
+): Promise<void> {
+  if (tab?.id == null) return
+  await clearBadge(tab.id)
+  try {
+    const photo = await photoFromScreenElement(srcUrl, targetElementId, tab)
     if (!photo) {
       await flash(tab.id, 'No photo to search there')
       return
@@ -132,7 +174,15 @@ async function photoFor(
     const fetched = await photoFromUrl(srcUrl)
     if (fetched) return fetched
   }
+  return photoFromScreenElement(srcUrl, targetElementId, tab)
+}
 
+/** Measure the picture on the page, capture the tab, and cut the picture out of it. */
+async function photoFromScreenElement(
+  srcUrl: string | undefined,
+  targetElementId: number | null,
+  tab: { id?: number; windowId?: number },
+): Promise<Photo | null> {
   const measurement = await measure(tab, targetElementId, srcUrl ?? '')
   if (!measurement) return null
   return photoFromScreen(
@@ -169,6 +219,7 @@ function capture(tab: { windowId?: number }): Promise<string> {
 async function startSnip(tab: { id?: number } | undefined): Promise<void> {
   if (tab?.id == null) return
   const tabId = tab.id
+  await clearBadge(tabId)
   if (snipsInFlight.has(tabId)) return
   snipsInFlight.add(tabId)
   setTimeout(() => snipsInFlight.delete(tabId), SNIP_GUARD_MS)
@@ -211,11 +262,21 @@ async function flash(tabId: number, title: string): Promise<void> {
     await browser.action.setBadgeBackgroundColor({ tabId, color: '#000000' })
     await browser.action.setBadgeText({ tabId, text: '!' })
     await browser.action.setTitle({ tabId, title })
-    setTimeout(() => {
-      void browser.action.setBadgeText({ tabId, text: '' }).catch(() => undefined)
-      void browser.action.setTitle({ tabId, title: DEFAULT_TITLE }).catch(() => undefined)
-    }, BADGE_MS)
+    setTimeout(() => void clearBadge(tabId), BADGE_MS)
   } catch {
     // The tab is gone; nothing to show and nothing to do.
+  }
+}
+
+/**
+ * Back to the plain button. Called when the timeout fires and again when the user tries again:
+ * Chrome stops a service worker whenever it likes, taking a pending timeout with it.
+ */
+async function clearBadge(tabId: number): Promise<void> {
+  try {
+    await browser.action.setBadgeText({ tabId, text: '' })
+    await browser.action.setTitle({ tabId, title: DEFAULT_TITLE })
+  } catch {
+    // The tab is gone; nothing to clear.
   }
 }

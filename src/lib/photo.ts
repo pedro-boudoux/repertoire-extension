@@ -33,6 +33,10 @@ export function imageMime(type: string): string | null {
  * screenshot.
  */
 export async function photoFromUrl(url: string): Promise<Photo | null> {
+  // Chrome's service worker refuses to fetch data: URLs at all, so they are decoded here, which
+  // also avoids a pointless copy in Firefox.
+  if (url.startsWith('data:')) return photoFromDataUrl(url)
+
   let response: Response
   try {
     response = await fetch(url, { credentials: 'omit' })
@@ -51,6 +55,13 @@ export async function photoFromUrl(url: string): Promise<Photo | null> {
   }
   if (blob.size === 0 || blob.size > MAX_IMAGE_BYTES) return null
   if (!imageMime(blob.type)) return null
+  return jpegFrom(blob, null)
+}
+
+/** `data:image/png;base64,…` decoded in place, without a fetch. */
+async function photoFromDataUrl(url: string): Promise<Photo | null> {
+  const blob = blobFromDataUrl(url)
+  if (!blob || blob.size === 0 || blob.size > MAX_IMAGE_BYTES) return null
   return jpegFrom(blob, null)
 }
 
@@ -73,7 +84,7 @@ export async function photoFromScreen(
   } catch {
     return null
   }
-  const blob = dataUrlToBlob(screenshot)
+  const blob = blobFromDataUrl(screenshot)
   if (!blob) return null
   return jpegFrom(blob, { rect: visible, viewport })
 }
@@ -118,14 +129,18 @@ async function encode(bitmap: ImageBitmap, box: Rect): Promise<Photo | null> {
   return { bytes: new Uint8Array(await jpeg.arrayBuffer()), mime: 'image/jpeg' }
 }
 
-function dataUrlToBlob(dataUrl: string): Blob | null {
+/** The blob inside a data: URL, base64 or percent-encoded, or null if it is not an image. */
+export function blobFromDataUrl(dataUrl: string): Blob | null {
   const comma = dataUrl.indexOf(',')
   if (comma < 0) return null
   const header = dataUrl.slice(0, comma)
   const mime = imageMime(/^data:([^;,]+)/.exec(header)?.[1] ?? '')
-  if (!mime || !header.endsWith(';base64')) return null
+  if (!mime) return null
+  const body = dataUrl.slice(comma + 1)
   try {
-    return new Blob([base64ToBytes(dataUrl.slice(comma + 1))], { type: mime })
+    // Base64 is the usual form; a percent-encoded payload is rarer but legal.
+    if (header.endsWith(';base64')) return new Blob([base64ToBytes(body)], { type: mime })
+    return new Blob([decodeURIComponent(body)], { type: mime })
   } catch {
     return null
   }
