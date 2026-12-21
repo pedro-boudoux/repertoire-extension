@@ -8,6 +8,7 @@
     "dev": "wxt -b firefox --mv3",
     "build": "wxt build -b firefox --mv3",
     "zip": "wxt zip -b firefox --mv3",
+    "release": "node scripts/release.mjs",
     "build:chrome": "wxt build -b chrome",
     "check": "tsc --noEmit",
     "test": "vitest run",
