@@ -1,0 +1,12 @@
+{
+  "name": "Repertoire",
+  "version": "0.1.0",
+  "file": "repertoire-extension-0.1.0-firefox.xpi",
+  "sha256": "2f7152bc420ca338570579bb6f2ac2bf6d7377d95e4cde4232ea44a9cc127aea",
+  "bytes": 9631,
+  "geckoId": "repertoire-extension@pedroboudoux.com",
+  "site": "https://repertoire.pedroboudoux.com/*",
+  "minFirefox": "128.0",
+  "signed": false,
+  "install": "temporary: about:debugging#/runtime/this-firefox -> Load Temporary Add-on"
+}

@@ -33,6 +33,9 @@ WXT_SITE=http://localhost:5274 npm run build
 3. **Load Temporary Add-on…** and pick `.output/firefox-mv3/manifest.json`.
 4. The viewfinder icon appears in the toolbar. Right-click an image anywhere, or click the icon.
 
+If you just want to test it, skip the build: [releases/](releases/README.md) holds a packaged,
+unsigned `.xpi` of the latest version, which loads the same way.
+
 A temporary add-on **disappears when Firefox restarts**. Load it again the same way, or do the
 permanent install below.
 
