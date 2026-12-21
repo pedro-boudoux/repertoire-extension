@@ -34,7 +34,8 @@ WXT_SITE=http://localhost:5274 npm run build
 4. The viewfinder icon appears in the toolbar. Right-click an image anywhere, or click the icon.
 
 If you just want to test it, skip the build: [releases/](releases/README.md) holds a packaged,
-unsigned `.xpi` of the latest version, which loads the same way.
+unsigned `.xpi` of the latest version, which loads the same way. The same file is attached to the
+[latest GitHub release](https://github.com/pedro-boudoux/repertoire-extension/releases).
 
 A temporary add-on **disappears when Firefox restarts**. Load it again the same way, or do the
 permanent install below.

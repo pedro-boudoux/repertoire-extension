@@ -4,6 +4,10 @@
 Firefox installs it as a *temporary* add-on, which is what testing wants, and forgets it when
 Firefox restarts.
 
+Published at
+<https://github.com/pedro-boudoux/repertoire-extension/releases/tag/v0.1.0>; the same files are
+committed here so the repository is usable on its own.
+
 - `latest.json` — version, file, checksum, the site it talks to, the Firefox it needs. An agent can
   read this instead of the prose.
 - `SHA256SUMS` — `sha256sum -c SHA256SUMS` from this directory checks the file.
@@ -14,6 +18,10 @@ Firefox restarts.
 >
 > - Package: `/home/pedro/Projects/repertoire-extension/releases/repertoire-extension-0.1.0-firefox.xpi`
 >   (see `latest.json` next to it; verify with `sha256sum -c SHA256SUMS` in that directory).
+> - On another machine, download it instead from
+>   `https://github.com/pedro-boudoux/repertoire-extension/releases/download/v0.1.0/repertoire-extension-0.1.0-firefox.xpi`
+>   (private repository, so `gh release download v0.1.0 -R pedro-boudoux/repertoire-extension` needs
+>   your `gh` login).
 > - It is unsigned, so load it as a temporary add-on: `about:debugging#/runtime/this-firefox` →
 >   **Load Temporary Add-on…** → pick the `.xpi`.
 > - If you drive Firefox with Selenium, `driver.install_addon(path, temporary=True)` does the same
