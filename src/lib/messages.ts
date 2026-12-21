@@ -11,11 +11,4 @@ export const MESSAGE = {
   snip: 'repertoire:snip',
   /** Snip overlay → background: nothing was dragged. */
   snipCancelled: 'repertoire:snip-cancelled',
-  /** Test builds only: drive the right-click path without a real context menu. */
-  testSearchImage: 'repertoire-test:search-image',
-  /** Test builds only: start snipping without a real toolbar click. */
-  testSnip: 'repertoire-test:snip',
 } as const
-
-/** The window-message source test pages use to reach the test-only hooks. */
-export const TEST_SOURCE = 'repertoire-test'

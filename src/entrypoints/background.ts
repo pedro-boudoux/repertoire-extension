@@ -12,6 +12,7 @@ import { measureImage, type Measurement } from '@/lib/measure'
 import { photoFromScreen, photoFromUrl, type Photo } from '@/lib/photo'
 import { clearPending, getPending, putPending, sweepPending } from '@/lib/pending-store'
 import { catalogUrl } from '@/lib/site'
+import { handleTestRequest } from '@/lib/test-hooks'
 
 const MENU_ID = 'repertoire-search-image'
 /** WXT puts unlisted scripts at the root of the extension. */
@@ -88,17 +89,16 @@ async function handleMessage(message: unknown, sender: { tab?: { id?: number } }
       return { ok: true }
   }
 
-  // Test builds only: the same code paths, driven without a real menu or toolbar click.
+  // Test builds only: the same code paths, driven without a real menu or toolbar click. The whole
+  // module behind this is dropped from a normal build, since `__TEST__` is false there.
   if (__TEST__) {
-    if (request.type === MESSAGE.testSearchImage) {
-      const { srcUrl } = request as { srcUrl?: string }
-      await searchImage(srcUrl, null, tab)
-      return { ok: true }
+    const actions = {
+      searchImage: (srcUrl: string | undefined, tab: { id?: number; windowId?: number } | undefined) =>
+        searchImage(srcUrl, null, tab),
+      startSnip,
     }
-    if (request.type === MESSAGE.testSnip) {
-      await startSnip(tab)
-      return { ok: true }
-    }
+    const handled = await handleTestRequest(request, tab, actions)
+    if (handled) return { ok: true }
   }
 
   return undefined

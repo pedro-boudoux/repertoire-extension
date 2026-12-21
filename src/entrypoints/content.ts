@@ -7,9 +7,10 @@
 import { browser } from 'wxt/browser'
 import { base64ToArrayBuffer } from '@/lib/base64'
 import { createHandshake } from '@/lib/handshake'
-import { MESSAGE, TEST_SOURCE } from '@/lib/messages'
+import { MESSAGE } from '@/lib/messages'
 import type { PendingPhoto } from '@/lib/pending'
 import { siteMatchPattern } from '@/lib/site'
+import { installTestHook } from '@/lib/test-hooks'
 
 export default defineContentScript({
   matches: [siteMatchPattern(__SITE__)],
@@ -42,21 +43,7 @@ export default defineContentScript({
 
     handshake.start()
 
+    // `__TEST__` is false in a normal build, so this and the module behind it are dropped.
     if (__TEST__) installTestHook()
   },
 })
-
-/** Test builds only: lets the end-to-end harness drive the menu and button paths. */
-function installTestHook(): void {
-  window.addEventListener('message', (event) => {
-    if (event.source !== window || event.origin !== window.location.origin) return
-    const data = event.data as { source?: unknown; type?: unknown; srcUrl?: unknown } | null
-    if (!data || data.source !== TEST_SOURCE) return
-    if (data.type === 'search-image' && typeof data.srcUrl === 'string') {
-      void browser.runtime.sendMessage({ type: MESSAGE.testSearchImage, srcUrl: data.srcUrl })
-    }
-    if (data.type === 'snip') {
-      void browser.runtime.sendMessage({ type: MESSAGE.testSnip })
-    }
-  })
-}
