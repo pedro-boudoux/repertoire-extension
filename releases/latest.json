@@ -1,12 +1,29 @@
 {
   "name": "Repertoire",
-  "version": "0.1.0",
-  "file": "repertoire-extension-0.1.0-firefox.xpi",
-  "sha256": "2f7152bc420ca338570579bb6f2ac2bf6d7377d95e4cde4232ea44a9cc127aea",
-  "bytes": 9631,
-  "geckoId": "repertoire-extension@pedroboudoux.com",
-  "site": "https://repertoire.pedroboudoux.com/*",
-  "minFirefox": "128.0",
+  "version": "0.2.0",
+  "commit": "b002649",
   "signed": false,
-  "install": "temporary: about:debugging#/runtime/this-firefox -> Load Temporary Add-on"
+  "artifacts": [
+    {
+      "browser": "firefox",
+      "file": "repertoire-extension-0.2.0-firefox.xpi",
+      "sha256": "eb25891e0b257a75414fb539d1efe4defdef2f22364dbf451ec409c54bdc0ad9",
+      "bytes": 9752,
+      "version": "0.2.0",
+      "site": "https://repertoire.pedroboudoux.com/*",
+      "geckoId": "repertoire-extension@pedroboudoux.com",
+      "minFirefox": "128.0",
+      "install": "temporary: about:debugging#/runtime/this-firefox -> Load Temporary Add-on"
+    },
+    {
+      "browser": "chrome",
+      "file": "repertoire-extension-0.2.0-chrome.zip",
+      "sha256": "fd4030e0a215b3f64c153ecb996fde42c271f60795b3109159861843c1c5639d",
+      "bytes": 9694,
+      "version": "0.2.0",
+      "site": "https://repertoire.pedroboudoux.com/*",
+      "minChrome": "102",
+      "install": "unpack, then chrome://extensions -> Developer mode -> Load unpacked"
+    }
+  ]
 }
